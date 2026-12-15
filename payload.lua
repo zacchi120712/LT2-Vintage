@@ -133,4 +133,5 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
-print("[wasty] payload carregado pra", player.Name)
+print("[wasty] payload carregado pra", player.Name)2v=?
+
