@@ -1,6 +1,5 @@
 -- loader.lua
-local PAYLOAD_URL = "https://raw.githubusercontent.com/zacchi120712/LT2-Vintage/main/payload.lua"
-
+local PAYLOAD_URL = "https://raw.githubusercontent.com/zacchi120712/LT2-Vintage/main/payload.lua?v=2"
 local ok, src = pcall(game.HttpGet, game, PAYLOAD_URL)
 if not ok or not src or #src < 10 then
     warn("[loader] falhou baixar payload:", tostring(src))
