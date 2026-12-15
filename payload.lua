@@ -1,4 +1,4 @@
--- payload.lua — Wasty/Kron (adaptado pro Velocity)
+-- payload.lua — Vintage UI (imagem base64 + fallback gradiente)
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -9,11 +9,40 @@ local TweenInfo_ = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirectio
 local flags = {flags = {}}
 local mouse = LocalPlayer:GetMouse()
 
+-- ============================================================
+-- IMAGEM BASE64 (substitui pelo base64 da tua imagem)
+-- ============================================================
+-- Pra gerar o base64 da tua foto:
+-- 1. Vai em https://base64.guru/converter/encode/image
+-- 2. Sobe a imagem (PNG/JPG) → copia o texto gerado
+-- 3. Cola entre os [[ ]] abaixo
+local LOGO_B64 = [[
+COLA_AQUI_O_BASE64_DA_TUA_IMAGEM
+]]
+
+local function loadLogo()
+    -- tenta via getcustomasset (Velocity/executores modernos suportam)
+    if type(getcustomasset) == "function" and LOGO_B64 ~= "COLA_AQUI_O_BASE64_DA_TUA_IMAGEM" then
+        local ok, path = pcall(function()
+            local name = "vintage_logo.png"
+            if type(isfile) == "function" and isfile(name) then
+                return getcustomasset(name)
+            end
+            if type(writefile) == "function" then
+                writefile(name, LOGO_B64)
+                return getcustomasset(name)
+            end
+        end)
+        if ok and path then return path end
+    end
+    return nil
+end
+
 local inGroup = false
 pcall(function() inGroup = LocalPlayer:IsInGroup(14163561) end)
 
 for _, container in ipairs({game:GetService("CoreGui"), LocalPlayer:WaitForChild("PlayerGui")}) do
-    local old = container:FindFirstChild("KronHub")
+    local old = container:FindFirstChild("Vintage")
     if old then old:Destroy() end
 end
 
@@ -51,38 +80,103 @@ local function tween(inst, props, done)
     t:Play()
 end
 
-local function CreateUI(iconId)
+local function CreateUI()
     local state = {CurrentTab = nil}
     local guiParent = getGuiParent()
 
     local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = "KronHub"
+    ScreenGui.Name = "Vintage"
     ScreenGui.ResetOnSpawn = false
     ScreenGui.Parent = guiParent
 
     local Main = Instance.new("Frame")
     Main.Name = "Main"
     Main.AnchorPoint = Vector2.new(0.5, 0.5)
-    Main.BackgroundColor3 = Color3.fromRGB(39, 39, 47)
+    Main.BackgroundColor3 = Color3.fromRGB(12, 14, 28)
     Main.BorderSizePixel = 0
     Main.Size = UDim2.new(0, 554, 0, 339)
     Main.Position = UDim2.fromOffset((ViewportSize.X - 554) / 2, (ViewportSize.Y - 339) / 2 - 50)
-    local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 5); mainCorner.Parent = Main
+    local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 6); mainCorner.Parent = Main
     Main.Parent = ScreenGui
 
+    -- barra lateral
     local Bar = Instance.new("Frame")
     Bar.Name = "Bar"
-    Bar.BackgroundColor3 = Color3.fromRGB(29, 29, 35)
+    Bar.BackgroundColor3 = Color3.fromRGB(16, 18, 36)
     Bar.BorderSizePixel = 0
     Bar.Size = UDim2.new(0, 130, 1, 0)
-    local barCorner = Instance.new("UICorner"); barCorner.CornerRadius = UDim.new(0, 5); barCorner.Parent = Bar
+    local barCorner = Instance.new("UICorner"); barCorner.CornerRadius = UDim.new(0, 6); barCorner.Parent = Bar
     Bar.Parent = Main
+
+    -- BANNER DA LOGO
+    local logoHolder = Instance.new("Frame")
+    logoHolder.Name = "LogoHolder"
+    logoHolder.BackgroundTransparency = 1
+    logoHolder.Size = UDim2.new(1, -12, 0, 60)
+    logoHolder.Position = UDim2.new(0, 6, 0, 8)
+    logoHolder.Parent = Bar
+
+    local logoPath = loadLogo()
+    if logoPath then
+        local img = Instance.new("ImageLabel")
+        img.BackgroundTransparency = 1
+        img.Size = UDim2.new(1, 0, 1, 0)
+        img.Image = logoPath
+        img.ScaleType = Enum.ScaleType.Fit
+        img.Parent = logoHolder
+    else
+        -- FALLBACK: gradiente azul → ciano → magenta igual à foto + letra V
+        local grad = Instance.new("Frame")
+        grad.BackgroundColor3 = Color3.fromRGB(13, 19, 54)
+        grad.BorderSizePixel = 0
+        grad.Size = UDim2.new(1, 0, 1, 0)
+        local gc = Instance.new("UICorner"); gc.CornerRadius = UDim.new(0, 4); gc.Parent = grad
+        grad.Parent = logoHolder
+
+        local ug = Instance.new("UIGradient")
+        ug.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 220, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 140, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 60, 255)),
+        })
+        ug.Rotation = 45
+        ug.Parent = grad
+
+        local vLabel = Instance.new("TextLabel")
+        vLabel.BackgroundTransparency = 1
+        vLabel.Size = UDim2.new(1, 0, 1, 0)
+        vLabel.Font = Enum.Font.GothamBlack
+        vLabel.Text = "V"
+        vLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        vLabel.TextSize = 42
+        vLabel.Parent = grad
+
+        local uv = Instance.new("UIGradient")
+        uv.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 220, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 120, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 60, 255)),
+        })
+        uv.Parent = vLabel
+    end
+
+    -- Nome "Vintage" abaixo do logo
+    local brand = Instance.new("TextLabel")
+    brand.Name = "Brand"
+    brand.BackgroundTransparency = 1
+    brand.Size = UDim2.new(1, 0, 0, 16)
+    brand.Position = UDim2.new(0, 0, 0, 68)
+    brand.Font = Enum.Font.GothamBold
+    brand.Text = "Vintage"
+    brand.TextColor3 = Color3.fromRGB(235, 235, 255)
+    brand.TextSize = 14
+    brand.Parent = Bar
 
     local buttonsHolder = Instance.new("ScrollingFrame")
     buttonsHolder.Name = "ButtonsHolder"
     buttonsHolder.BackgroundTransparency = 1
-    buttonsHolder.Position = UDim2.new(0, 8, 0, 70)
-    buttonsHolder.Size = UDim2.new(0, 114, 1, -78)
+    buttonsHolder.Position = UDim2.new(0, 8, 0, 92)
+    buttonsHolder.Size = UDim2.new(0, 114, 1, -100)
     buttonsHolder.CanvasSize = UDim2.new(0, 0, 0, 0)
     buttonsHolder.ScrollBarThickness = 0
     buttonsHolder.Parent = Bar
@@ -94,14 +188,6 @@ local function CreateUI(iconId)
         buttonsHolder.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y + 8)
     end)
 
-    local Icon = Instance.new("ImageLabel")
-    Icon.Name = "Icon"
-    Icon.BackgroundTransparency = 1
-    Icon.Size = UDim2.new(0, 110, 0, 60)
-    Icon.Position = UDim2.new(0, 10, 0, 5)
-    Icon.Image = "rbxassetid://" .. tostring(iconId)
-    Icon.Parent = Bar
-
     local TabsFrame = Instance.new("Frame")
     TabsFrame.Name = "Tabs"
     TabsFrame.BackgroundTransparency = 1
@@ -111,7 +197,7 @@ local function CreateUI(iconId)
 
     local TabName = Instance.new("Frame")
     TabName.Name = "TabName"
-    TabName.BackgroundColor3 = Color3.fromRGB(29, 29, 35)
+    TabName.BackgroundColor3 = Color3.fromRGB(16, 18, 36)
     TabName.BorderSizePixel = 0
     TabName.Position = UDim2.new(0, 8, 0, 8)
     TabName.Size = UDim2.new(1, -16, 1, -16)
@@ -137,7 +223,7 @@ local function CreateUI(iconId)
     local function Notify(title, text, duration)
         task.spawn(function()
             local box = Instance.new("Frame")
-            box.BackgroundColor3 = Color3.fromRGB(39, 39, 47)
+            box.BackgroundColor3 = Color3.fromRGB(16, 18, 36)
             box.BorderSizePixel = 0
             box.BackgroundTransparency = 1
             box.Size = UDim2.new(0, 218, 0, 42)
@@ -148,7 +234,7 @@ local function CreateUI(iconId)
             t1.BackgroundTransparency = 1
             t1.Size = UDim2.new(1, -20, 0, 20)
             t1.Position = UDim2.new(0, 10, 0, 2)
-            t1.Font = Enum.Font.SourceSansBold
+            t1.Font = Enum.Font.GothamBold
             t1.Text = title
             t1.TextColor3 = Color3.fromRGB(255, 255, 255)
             t1.TextSize = 14
@@ -195,9 +281,9 @@ local function CreateUI(iconId)
         lbl.BackgroundTransparency = 1
         lbl.Size = UDim2.new(1, -30, 1, 0)
         lbl.Position = UDim2.new(0, 30, 0, 0)
-        lbl.Font = Enum.Font.SourceSansBold
+        lbl.Font = Enum.Font.GothamBold
         lbl.Text = name
-        lbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+        lbl.TextColor3 = Color3.fromRGB(200, 200, 220)
         lbl.TextSize = 14
         lbl.TextXAlignment = Enum.TextXAlignment.Left
         lbl.Parent = btn
@@ -207,7 +293,7 @@ local function CreateUI(iconId)
         icn.Size = UDim2.new(0, 20, 0, 20)
         icn.Position = UDim2.new(0, 2, 0, 4)
         icn.Image = "rbxassetid://" .. tostring(icon or "")
-        icn.ImageColor3 = Color3.fromRGB(200, 200, 200)
+        icn.ImageColor3 = Color3.fromRGB(200, 200, 220)
         icn.Parent = btn
 
         local scroller = Instance.new("ScrollingFrame")
@@ -232,8 +318,8 @@ local function CreateUI(iconId)
             if not tab.Active then
                 if state.CurrentTab ~= nil then state.CurrentTab:Deactivate() end
                 tab.Active = true
-                lbl.TextColor3 = Color3.fromRGB(0, 106, 255)
-                icn.ImageColor3 = Color3.fromRGB(0, 106, 255)
+                lbl.TextColor3 = Color3.fromRGB(120, 160, 255)
+                icn.ImageColor3 = Color3.fromRGB(120, 160, 255)
                 scroller.Visible = true
                 state.CurrentTab = tab
             end
@@ -241,8 +327,8 @@ local function CreateUI(iconId)
         function tab.Deactivate(_)
             if tab.Active then
                 tab.Active = false
-                lbl.TextColor3 = Color3.fromRGB(200, 200, 200)
-                icn.ImageColor3 = Color3.fromRGB(200, 200, 200)
+                lbl.TextColor3 = Color3.fromRGB(200, 200, 220)
+                icn.ImageColor3 = Color3.fromRGB(200, 200, 220)
                 scroller.Visible = false
             end
         end
@@ -257,8 +343,8 @@ local function CreateUI(iconId)
         btn.MouseLeave:Connect(function()
             tab.Hover = false
             if not tab.Active then
-                lbl.TextColor3 = Color3.fromRGB(200, 200, 200)
-                icn.ImageColor3 = Color3.fromRGB(200, 200, 200)
+                lbl.TextColor3 = Color3.fromRGB(200, 200, 220)
+                icn.ImageColor3 = Color3.fromRGB(200, 200, 220)
             end
         end)
 
@@ -269,7 +355,7 @@ local function CreateUI(iconId)
             local s = Instance.new("TextLabel")
             s.BackgroundTransparency = 1
             s.Size = UDim2.new(1, -16, 0, 20)
-            s.Font = Enum.Font.SourceSansBold
+            s.Font = Enum.Font.GothamBold
             s.Text = title
             s.TextColor3 = Color3.fromRGB(255, 255, 255)
             s.TextSize = 14
@@ -279,10 +365,10 @@ local function CreateUI(iconId)
 
         function tab.Button(_, text, callback)
             local b = Instance.new("TextButton")
-            b.BackgroundColor3 = Color3.fromRGB(22, 22, 27)
+            b.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             b.BorderSizePixel = 0
             b.Size = UDim2.new(1, -16, 0, 33)
-            b.Font = Enum.Font.SourceSansBold
+            b.Font = Enum.Font.GothamBold
             b.Text = text
             b.TextColor3 = Color3.fromRGB(255, 255, 255)
             b.TextSize = 14
@@ -290,9 +376,9 @@ local function CreateUI(iconId)
             local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = b
             b.Parent = scroller
             b.MouseButton1Click:Connect(function()
-                tween(b, {BackgroundColor3 = Color3.fromRGB(0, 106, 255)})
+                tween(b, {BackgroundColor3 = Color3.fromRGB(120, 90, 255)})
                 task.wait(0.1)
-                tween(b, {BackgroundColor3 = Color3.fromRGB(22, 22, 27)})
+                tween(b, {BackgroundColor3 = Color3.fromRGB(22, 24, 46)})
                 if callback then callback() end
             end)
         end
@@ -301,7 +387,7 @@ local function CreateUI(iconId)
             local on = default or false
             flags.flags[name] = on
             local b = Instance.new("TextButton")
-            b.BackgroundColor3 = Color3.fromRGB(22, 22, 27)
+            b.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             b.BorderSizePixel = 0
             b.Size = UDim2.new(1, -16, 0, 33)
             b.Text = ""
@@ -313,7 +399,7 @@ local function CreateUI(iconId)
             lbl.BackgroundTransparency = 1
             lbl.Size = UDim2.new(1, -70, 1, 0)
             lbl.Position = UDim2.new(0, 8, 0, 0)
-            lbl.Font = Enum.Font.SourceSansBold
+            lbl.Font = Enum.Font.GothamBold
             lbl.Text = name
             lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
             lbl.TextSize = 14
@@ -321,7 +407,7 @@ local function CreateUI(iconId)
             lbl.Parent = b
 
             local track = Instance.new("Frame")
-            track.BackgroundColor3 = Color3.fromRGB(29, 29, 35)
+            track.BackgroundColor3 = Color3.fromRGB(34, 38, 68)
             track.BorderSizePixel = 0
             track.Size = UDim2.new(0, 40, 0, 18)
             track.Position = UDim2.new(1, -48, 0.5, -9)
@@ -351,7 +437,7 @@ local function CreateUI(iconId)
             local val = default or min
             flags.flags[name] = val
             local b = Instance.new("TextButton")
-            b.BackgroundColor3 = Color3.fromRGB(22, 22, 27)
+            b.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             b.BorderSizePixel = 0
             b.Size = UDim2.new(1, -16, 0, 47)
             b.Text = ""
@@ -363,7 +449,7 @@ local function CreateUI(iconId)
             lbl.BackgroundTransparency = 1
             lbl.Size = UDim2.new(1, -60, 0, 18)
             lbl.Position = UDim2.new(0, 8, 0, 4)
-            lbl.Font = Enum.Font.SourceSansBold
+            lbl.Font = Enum.Font.GothamBold
             lbl.Text = name
             lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
             lbl.TextSize = 14
@@ -371,7 +457,7 @@ local function CreateUI(iconId)
             lbl.Parent = b
 
             local back = Instance.new("Frame")
-            back.BackgroundColor3 = Color3.fromRGB(29, 29, 35)
+            back.BackgroundColor3 = Color3.fromRGB(34, 38, 68)
             back.BorderSizePixel = 0
             back.Size = UDim2.new(1, -16, 0, 6)
             back.Position = UDim2.new(0, 8, 1, -14)
@@ -379,7 +465,7 @@ local function CreateUI(iconId)
             back.Parent = b
 
             local fill = Instance.new("Frame")
-            fill.BackgroundColor3 = Color3.fromRGB(0, 106, 255)
+            fill.BackgroundColor3 = Color3.fromRGB(120, 90, 255)
             fill.BorderSizePixel = 0
             fill.Size = UDim2.new(0, 0, 1, 0)
             local c2 = Instance.new("UICorner"); c2.CornerRadius = UDim.new(1, 3); c2.Parent = fill
@@ -389,7 +475,7 @@ local function CreateUI(iconId)
             box.BackgroundTransparency = 1
             box.Size = UDim2.new(0, 44, 0, 18)
             box.Position = UDim2.new(1, -50, 0, 4)
-            box.Font = Enum.Font.SourceSansBold
+            box.Font = Enum.Font.GothamBold
             box.Text = tostring(val)
             box.TextColor3 = Color3.fromRGB(255, 255, 255)
             box.TextSize = 14
@@ -434,7 +520,7 @@ local function CreateUI(iconId)
         function tab.KeyBind(_, name, key, callback)
             if typeof(key) == "string" then key = Enum.KeyCode[key] or key end
             local f = Instance.new("Frame")
-            f.BackgroundColor3 = Color3.fromRGB(22, 22, 27)
+            f.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             f.BorderSizePixel = 0
             f.Size = UDim2.new(1, -16, 0, 38)
             local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = f
@@ -444,7 +530,7 @@ local function CreateUI(iconId)
             lbl.BackgroundTransparency = 1
             lbl.Size = UDim2.new(1, -80, 1, 0)
             lbl.Position = UDim2.new(0, 8, 0, 0)
-            lbl.Font = Enum.Font.SourceSansBold
+            lbl.Font = Enum.Font.GothamBold
             lbl.Text = name
             lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
             lbl.TextSize = 14
@@ -452,11 +538,11 @@ local function CreateUI(iconId)
             lbl.Parent = f
 
             local kb = Instance.new("TextButton")
-            kb.BackgroundColor3 = Color3.fromRGB(29, 29, 35)
+            kb.BackgroundColor3 = Color3.fromRGB(34, 38, 68)
             kb.BorderSizePixel = 0
             kb.Size = UDim2.new(0, 59, 0, 20)
             kb.Position = UDim2.new(1, -67, 0.5, -10)
-            kb.Font = Enum.Font.SourceSansBold
+            kb.Font = Enum.Font.GothamBold
             kb.Text = key and key.Name or "None"
             kb.TextColor3 = Color3.fromRGB(255, 255, 255)
             kb.TextSize = 12
@@ -474,10 +560,10 @@ local function CreateUI(iconId)
 
         function tab.TextBox(_, text)
             local l = Instance.new("TextLabel")
-            l.BackgroundColor3 = Color3.fromRGB(22, 22, 27)
+            l.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             l.BorderSizePixel = 0
             l.Size = UDim2.new(1, -16, 0, 24)
-            l.Font = Enum.Font.SourceSansBold
+            l.Font = Enum.Font.GothamBold
             l.Text = text
             l.TextColor3 = Color3.fromRGB(255, 255, 255)
             l.TextSize = 14
@@ -491,9 +577,8 @@ local function CreateUI(iconId)
     return state, ScreenGui, Notify
 end
 
-local UI, KronGui, Notify = CreateUI(inGroup and "91615486582153" or "99550526377485")
+local UI, VintageGui, Notify = CreateUI()
 
--- Movimento
 local flyEnabled = true
 local flySpeed = 65
 local infJump = false
@@ -616,19 +701,89 @@ UserInputService.JumpRequest:Connect(function()
     end
 end)
 
--- Tabs
+local afRunning = false
+local afThread = nil
+
+local function getRoot()
+    local c = LocalPlayer.Character
+    if not c then return nil end
+    return c:FindFirstChild("HumanoidRootPart")
+end
+
+local function firePrompt(prompt)
+    if not prompt then return false end
+    if type(fireproximityprompt) == "function" then
+        local ok = pcall(fireproximityprompt, prompt)
+        return ok
+    end
+    local ok = pcall(function() prompt:FireServer() end)
+    return ok
+end
+
+local function findTrees()
+    local out = {}
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("Model") then
+            local n = v.Name:lower()
+            if n:find("tree") or n:find("arvore") or n:find("árvore") then
+                table.insert(out, v)
+            end
+        end
+    end
+    return out
+end
+
+local function autoFarmLoop()
+    while afRunning do
+        local hrp = getRoot()
+        if hrp then
+            local best, bestDist = nil, 300
+            for _, t in ipairs(findTrees()) do
+                local trunk = t:FindFirstChild("Trunk") or t:FindFirstChildWhichIsA("BasePart", true)
+                if trunk then
+                    local d = (trunk.Position - hrp.Position).Magnitude
+                    if d < bestDist then bestDist = d; best = {model = t, trunk = trunk} end
+                end
+            end
+            if best then
+                local prompt = best.trunk:FindFirstChildWhichIsA("ProximityPrompt", true)
+                if prompt then
+                    hrp.CFrame = best.trunk.CFrame * CFrame.new(0, 0, 3)
+                    task.wait(0.15)
+                    firePrompt(prompt)
+                    task.wait(0.6)
+                else
+                    task.wait(0.5)
+                end
+            else
+                task.wait(1)
+            end
+        else
+            task.wait(1)
+        end
+    end
+end
+
+local function setAutoFarm(on)
+    if on then
+        if afRunning then return end
+        afRunning = true
+        afThread = task.spawn(autoFarmLoop)
+        Notify("Vintage", "AutoFarm ligado", 3)
+    else
+        afRunning = false
+        if afThread then task.cancel(afThread); afThread = nil end
+        Notify("Vintage", "AutoFarm desligado", 2)
+    end
+end
+
 local HomeTab = UI:NewTab("Home", "6035145364")
 HomeTab:Section("Credits")
-HomeTab:TextBox("Owner - .Kron")
-HomeTab:TextBox("Version - 1.0")
+HomeTab:TextBox("Owner - Vintage")
+HomeTab:TextBox("Version - 2.0")
 HomeTab:Section("Settings")
 HomeTab:Button("Rejoin Server", function()
     game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
-end)
-HomeTab:Section("Discord")
-HomeTab:Button("Copy Discord Server", function()
-    setclipboard("https://discord.gg/QKFNzKyHbw")
-    Notify("KronHub", "Discord Server Copied", 3)
 end)
 
 local PlayerTab = UI:NewTab("Player", "6022668898")
@@ -656,6 +811,11 @@ PlayerTab:Slider("Fly Speed", 65, 65, 250, false, function(v)
 end)
 PlayerTab:Toggle("Fly", true, function(v)
     flyEnabled = v
+    if v then
+        if not stopFly then stopFly = startFly() end
+    else
+        if stopFly then stopFly(); stopFly = nil end
+    end
 end)
 PlayerTab:Section("Character")
 PlayerTab:Toggle("Noclip", false, function(v)
@@ -696,7 +856,7 @@ ItemTab:Button("Copy Compass", function()
             return
         end
     end
-    Notify("KronHub", "No Ingame Compass", 4)
+    Notify("Vintage", "No Ingame Compass", 4)
 end)
 ItemTab:Button("Copy Green Balloon", function()
     for _, p in ipairs(Players:GetPlayers()) do
@@ -706,4 +866,35 @@ ItemTab:Button("Copy Green Balloon", function()
             return
         end
     end
-    Notify("KronHub", "
+    Notify("Vintage", "No Ingame Balloon", 4)
+end)
+ItemTab:Button("Copy Red Apple", function()
+    for _, p in ipairs(Players:GetPlayers()) do
+        local bp = p:FindFirstChild("Backpack")
+        if bp and bp:FindFirstChild("RedApple") then
+            bp.RedApple:Clone().Parent = LocalPlayer.Backpack
+            return
+        end
+    end
+    Notify("Vintage", "No Ingame RedApple", 4)
+end)
+ItemTab:Section("AutoFarm")
+ItemTab:Toggle("Auto Farm", false, function(v)
+    setAutoFarm(v)
+end)
+
+local SettingTab = UI:NewTab("Setting", "6031280882")
+SettingTab:Section("Settings")
+SettingTab:KeyBind("Toggle UI", Enum.KeyCode.LeftAlt, function()
+    VintageGui.Enabled = not VintageGui.Enabled
+end)
+
+Notify("Vintage", "Welcome back!", 5)
+
+LocalPlayer.Idled:Connect(function()
+    game:GetService("VirtualInputManager"):SendKeyEvent(true, Enum.KeyCode.W, false, game)
+    task.wait(0.1)
+    game:GetService("VirtualInputManager"):SendKeyEvent(false, Enum.KeyCode.W, false, game)
+end)
+
+print("[wasty] Vintage UI carregado pra", LocalPlayer.Name)
