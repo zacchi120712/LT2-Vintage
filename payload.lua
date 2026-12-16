@@ -1,49 +1,24 @@
--- payload.lua — Vintage UI (imagem base64 + fallback gradiente)
+-- payload.lua — Vintage Hub LT2 Completo (Velocity)
+-- Inclui: Fly, Noclip, InfJump, AutoFarm, AutoBuy, Save/Load Slot, Tool Dup, Donate Monitor, Pink Wires
+
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LocalPlayer = Players.LocalPlayer
+
 local ViewportSize = workspace.CurrentCamera.ViewportSize
 local TweenInfo_ = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 local flags = {flags = {}}
 local mouse = LocalPlayer:GetMouse()
 
--- ============================================================
--- IMAGEM BASE64 (substitui pelo base64 da tua imagem)
--- ============================================================
--- Pra gerar o base64 da tua foto:
--- 1. Vai em https://base64.guru/converter/encode/image
--- 2. Sobe a imagem (PNG/JPG) → copia o texto gerado
--- 3. Cola entre os [[ ]] abaixo
-local LOGO_B64 = [[
-COLA_AQUI_O_BASE64_DA_TUA_IMAGEM
-]]
-
-local function loadLogo()
-    -- tenta via getcustomasset (Velocity/executores modernos suportam)
-    if type(getcustomasset) == "function" and LOGO_B64 ~= "COLA_AQUI_O_BASE64_DA_TUA_IMAGEM" then
-        local ok, path = pcall(function()
-            local name = "vintage_logo.png"
-            if type(isfile) == "function" and isfile(name) then
-                return getcustomasset(name)
-            end
-            if type(writefile) == "function" then
-                writefile(name, LOGO_B64)
-                return getcustomasset(name)
-            end
-        end)
-        if ok and path then return path end
-    end
-    return nil
-end
-
-local inGroup = false
-pcall(function() inGroup = LocalPlayer:IsInGroup(14163561) end)
-
+-- limpa instâncias antigas
 for _, container in ipairs({game:GetService("CoreGui"), LocalPlayer:WaitForChild("PlayerGui")}) do
-    local old = container:FindFirstChild("Vintage")
-    if old then old:Destroy() end
+    for _, name in ipairs({"Vintage", "LT2DuperFull"}) do
+        local old = container:FindFirstChild(name)
+        if old then old:Destroy() end
+    end
 end
 
 local function getGuiParent()
@@ -94,95 +69,59 @@ local function CreateUI()
     Main.AnchorPoint = Vector2.new(0.5, 0.5)
     Main.BackgroundColor3 = Color3.fromRGB(12, 14, 28)
     Main.BorderSizePixel = 0
-    Main.Size = UDim2.new(0, 554, 0, 339)
-    Main.Position = UDim2.fromOffset((ViewportSize.X - 554) / 2, (ViewportSize.Y - 339) / 2 - 50)
+    Main.Size = UDim2.new(0, 520, 0, 340)
+    Main.Position = UDim2.fromOffset((ViewportSize.X - 520) / 2, (ViewportSize.Y - 340) / 2 - 50)
     local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 6); mainCorner.Parent = Main
     Main.Parent = ScreenGui
 
-    -- barra lateral
     local Bar = Instance.new("Frame")
     Bar.Name = "Bar"
     Bar.BackgroundColor3 = Color3.fromRGB(16, 18, 36)
     Bar.BorderSizePixel = 0
-    Bar.Size = UDim2.new(0, 130, 1, 0)
+    Bar.Size = UDim2.new(0, 120, 1, 0)
     local barCorner = Instance.new("UICorner"); barCorner.CornerRadius = UDim.new(0, 6); barCorner.Parent = Bar
     Bar.Parent = Main
 
-    -- BANNER DA LOGO
-    local logoHolder = Instance.new("Frame")
-    logoHolder.Name = "LogoHolder"
-    logoHolder.BackgroundTransparency = 1
-    logoHolder.Size = UDim2.new(1, -12, 0, 60)
-    logoHolder.Position = UDim2.new(0, 6, 0, 8)
-    logoHolder.Parent = Bar
-
-    local logoPath = loadLogo()
-    if logoPath then
-        local img = Instance.new("ImageLabel")
-        img.BackgroundTransparency = 1
-        img.Size = UDim2.new(1, 0, 1, 0)
-        img.Image = logoPath
-        img.ScaleType = Enum.ScaleType.Fit
-        img.Parent = logoHolder
-    else
-        -- FALLBACK: gradiente azul → ciano → magenta igual à foto + letra V
-        local grad = Instance.new("Frame")
-        grad.BackgroundColor3 = Color3.fromRGB(13, 19, 54)
-        grad.BorderSizePixel = 0
-        grad.Size = UDim2.new(1, 0, 1, 0)
-        local gc = Instance.new("UICorner"); gc.CornerRadius = UDim.new(0, 4); gc.Parent = grad
-        grad.Parent = logoHolder
-
-        local ug = Instance.new("UIGradient")
-        ug.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 220, 255)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 140, 255)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 60, 255)),
-        })
-        ug.Rotation = 45
-        ug.Parent = grad
-
-        local vLabel = Instance.new("TextLabel")
-        vLabel.BackgroundTransparency = 1
-        vLabel.Size = UDim2.new(1, 0, 1, 0)
-        vLabel.Font = Enum.Font.GothamBlack
-        vLabel.Text = "V"
-        vLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        vLabel.TextSize = 42
-        vLabel.Parent = grad
-
-        local uv = Instance.new("UIGradient")
-        uv.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 220, 255)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 120, 255)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 60, 255)),
-        })
-        uv.Parent = vLabel
-    end
-
-    -- Nome "Vintage" abaixo do logo
     local brand = Instance.new("TextLabel")
     brand.Name = "Brand"
     brand.BackgroundTransparency = 1
-    brand.Size = UDim2.new(1, 0, 0, 16)
-    brand.Position = UDim2.new(0, 0, 0, 68)
-    brand.Font = Enum.Font.GothamBold
-    brand.Text = "Vintage"
+    brand.Size = UDim2.new(1, 0, 0, 42)
+    brand.Font = Enum.Font.GothamBlack
+    brand.Text = "VINTAGE"
     brand.TextColor3 = Color3.fromRGB(235, 235, 255)
-    brand.TextSize = 14
+    brand.TextSize = 20
     brand.Parent = Bar
+    local ugBrand = Instance.new("UIGradient")
+    ugBrand.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 220, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 60, 255)),
+    })
+    ugBrand.Parent = brand
+
+    local line = Instance.new("Frame")
+    line.Size = UDim2.new(0, 80, 0, 2)
+    line.Position = UDim2.new(0.5, -40, 0, 44)
+    line.BorderSizePixel = 0
+    line.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    line.Parent = Bar
+    local ugLine = Instance.new("UIGradient")
+    ugLine.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 220, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 60, 255)),
+    })
+    ugLine.Parent = line
 
     local buttonsHolder = Instance.new("ScrollingFrame")
     buttonsHolder.Name = "ButtonsHolder"
     buttonsHolder.BackgroundTransparency = 1
-    buttonsHolder.Position = UDim2.new(0, 8, 0, 92)
-    buttonsHolder.Size = UDim2.new(0, 114, 1, -100)
+    buttonsHolder.Position = UDim2.new(0, 6, 0, 56)
+    buttonsHolder.Size = UDim2.new(0, 108, 1, -62)
     buttonsHolder.CanvasSize = UDim2.new(0, 0, 0, 0)
     buttonsHolder.ScrollBarThickness = 0
     buttonsHolder.Parent = Bar
     local listLayout = Instance.new("UIListLayout")
     listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    listLayout.Padding = UDim.new(0, 8)
+    listLayout.Padding = UDim.new(0, 6)
     listLayout.Parent = buttonsHolder
     listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
         buttonsHolder.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y + 8)
@@ -191,8 +130,8 @@ local function CreateUI()
     local TabsFrame = Instance.new("Frame")
     TabsFrame.Name = "Tabs"
     TabsFrame.BackgroundTransparency = 1
-    TabsFrame.Position = UDim2.new(0, 130, 0, 0)
-    TabsFrame.Size = UDim2.new(1, -130, 1, 0)
+    TabsFrame.Position = UDim2.new(0, 120, 0, 0)
+    TabsFrame.Size = UDim2.new(1, -120, 1, 0)
     TabsFrame.Parent = Main
 
     local TabName = Instance.new("Frame")
@@ -266,12 +205,12 @@ local function CreateUI()
         end)
     end
 
-    function state.NewTab(_, name, icon)
+    function state.NewTab(_, name)
         local tab = {Hover = false, Active = false}
 
         local btn = Instance.new("TextButton")
         btn.BackgroundTransparency = 1
-        btn.Size = UDim2.new(1, 0, 0, 28)
+        btn.Size = UDim2.new(1, 0, 0, 26)
         btn.Text = ""
         btn.TextTransparency = 1
         btn.AutoButtonColor = false
@@ -279,22 +218,14 @@ local function CreateUI()
 
         local lbl = Instance.new("TextLabel")
         lbl.BackgroundTransparency = 1
-        lbl.Size = UDim2.new(1, -30, 1, 0)
-        lbl.Position = UDim2.new(0, 30, 0, 0)
+        lbl.Size = UDim2.new(1, 0, 1, 0)
+        lbl.Position = UDim2.new(0, 8, 0, 0)
         lbl.Font = Enum.Font.GothamBold
         lbl.Text = name
         lbl.TextColor3 = Color3.fromRGB(200, 200, 220)
-        lbl.TextSize = 14
+        lbl.TextSize = 13
         lbl.TextXAlignment = Enum.TextXAlignment.Left
         lbl.Parent = btn
-
-        local icn = Instance.new("ImageLabel")
-        icn.BackgroundTransparency = 1
-        icn.Size = UDim2.new(0, 20, 0, 20)
-        icn.Position = UDim2.new(0, 2, 0, 4)
-        icn.Image = "rbxassetid://" .. tostring(icon or "")
-        icn.ImageColor3 = Color3.fromRGB(200, 200, 220)
-        icn.Parent = btn
 
         local scroller = Instance.new("ScrollingFrame")
         scroller.Name = name
@@ -319,7 +250,6 @@ local function CreateUI()
                 if state.CurrentTab ~= nil then state.CurrentTab:Deactivate() end
                 tab.Active = true
                 lbl.TextColor3 = Color3.fromRGB(120, 160, 255)
-                icn.ImageColor3 = Color3.fromRGB(120, 160, 255)
                 scroller.Visible = true
                 state.CurrentTab = tab
             end
@@ -328,24 +258,17 @@ local function CreateUI()
             if tab.Active then
                 tab.Active = false
                 lbl.TextColor3 = Color3.fromRGB(200, 200, 220)
-                icn.ImageColor3 = Color3.fromRGB(200, 200, 220)
                 scroller.Visible = false
             end
         end
 
         btn.MouseEnter:Connect(function()
             tab.Hover = true
-            if not tab.Active then
-                lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-                icn.ImageColor3 = Color3.fromRGB(255, 255, 255)
-            end
+            if not tab.Active then lbl.TextColor3 = Color3.fromRGB(255, 255, 255) end
         end)
         btn.MouseLeave:Connect(function()
             tab.Hover = false
-            if not tab.Active then
-                lbl.TextColor3 = Color3.fromRGB(200, 200, 220)
-                icn.ImageColor3 = Color3.fromRGB(200, 200, 220)
-            end
+            if not tab.Active then lbl.TextColor3 = Color3.fromRGB(200, 200, 220) end
         end)
 
         btn.MouseButton1Click:Connect(function() tab:Activate() end)
@@ -358,7 +281,7 @@ local function CreateUI()
             s.Font = Enum.Font.GothamBold
             s.Text = title
             s.TextColor3 = Color3.fromRGB(255, 255, 255)
-            s.TextSize = 14
+            s.TextSize = 13
             s.TextXAlignment = Enum.TextXAlignment.Left
             s.Parent = scroller
         end
@@ -367,11 +290,11 @@ local function CreateUI()
             local b = Instance.new("TextButton")
             b.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             b.BorderSizePixel = 0
-            b.Size = UDim2.new(1, -16, 0, 33)
+            b.Size = UDim2.new(1, -16, 0, 32)
             b.Font = Enum.Font.GothamBold
             b.Text = text
             b.TextColor3 = Color3.fromRGB(255, 255, 255)
-            b.TextSize = 14
+            b.TextSize = 13
             b.AutoButtonColor = false
             local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = b
             b.Parent = scroller
@@ -389,7 +312,7 @@ local function CreateUI()
             local b = Instance.new("TextButton")
             b.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             b.BorderSizePixel = 0
-            b.Size = UDim2.new(1, -16, 0, 33)
+            b.Size = UDim2.new(1, -16, 0, 32)
             b.Text = ""
             b.AutoButtonColor = false
             local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = b
@@ -402,7 +325,7 @@ local function CreateUI()
             lbl.Font = Enum.Font.GothamBold
             lbl.Text = name
             lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-            lbl.TextSize = 14
+            lbl.TextSize = 13
             lbl.TextXAlignment = Enum.TextXAlignment.Left
             lbl.Parent = b
 
@@ -439,7 +362,7 @@ local function CreateUI()
             local b = Instance.new("TextButton")
             b.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
             b.BorderSizePixel = 0
-            b.Size = UDim2.new(1, -16, 0, 47)
+            b.Size = UDim2.new(1, -16, 0, 46)
             b.Text = ""
             b.AutoButtonColor = false
             local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = b
@@ -452,7 +375,7 @@ local function CreateUI()
             lbl.Font = Enum.Font.GothamBold
             lbl.Text = name
             lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-            lbl.TextSize = 14
+            lbl.TextSize = 13
             lbl.TextXAlignment = Enum.TextXAlignment.Left
             lbl.Parent = b
 
@@ -478,7 +401,7 @@ local function CreateUI()
             box.Font = Enum.Font.GothamBold
             box.Text = tostring(val)
             box.TextColor3 = Color3.fromRGB(255, 255, 255)
-            box.TextSize = 14
+            box.TextSize = 13
             box.TextXAlignment = Enum.TextXAlignment.Right
             box.Parent = b
 
@@ -517,58 +440,23 @@ local function CreateUI()
             end)
         end
 
-        function tab.KeyBind(_, name, key, callback)
-            if typeof(key) == "string" then key = Enum.KeyCode[key] or key end
-            local f = Instance.new("Frame")
-            f.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
-            f.BorderSizePixel = 0
-            f.Size = UDim2.new(1, -16, 0, 38)
-            local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = f
-            f.Parent = scroller
-
-            local lbl = Instance.new("TextLabel")
-            lbl.BackgroundTransparency = 1
-            lbl.Size = UDim2.new(1, -80, 1, 0)
-            lbl.Position = UDim2.new(0, 8, 0, 0)
-            lbl.Font = Enum.Font.GothamBold
-            lbl.Text = name
-            lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-            lbl.TextSize = 14
-            lbl.TextXAlignment = Enum.TextXAlignment.Left
-            lbl.Parent = f
-
-            local kb = Instance.new("TextButton")
-            kb.BackgroundColor3 = Color3.fromRGB(34, 38, 68)
-            kb.BorderSizePixel = 0
-            kb.Size = UDim2.new(0, 59, 0, 20)
-            kb.Position = UDim2.new(1, -67, 0.5, -10)
-            kb.Font = Enum.Font.GothamBold
-            kb.Text = key and key.Name or "None"
-            kb.TextColor3 = Color3.fromRGB(255, 255, 255)
-            kb.TextSize = 12
-            kb.AutoButtonColor = false
-            local c2 = Instance.new("UICorner"); c2.CornerRadius = UDim.new(0, 3); c2.Parent = kb
-            kb.Parent = f
-
-            UserInputService.InputBegan:Connect(function(input, gp)
-                if gp then return end
-                if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == key then
-                    if callback then callback(key.Name) end
-                end
+        function tab.Input(_, placeholder, callback)
+            local b = Instance.new("TextBox")
+            b.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
+            b.BorderSizePixel = 0
+            b.Size = UDim2.new(1, -16, 0, 32)
+            b.Font = Enum.Font.GothamBold
+            b.PlaceholderText = placeholder
+            b.Text = ""
+            b.TextColor3 = Color3.fromRGB(255, 255, 255)
+            b.TextSize = 13
+            b.ClearTextOnFocus = false
+            local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = b
+            b.Parent = scroller
+            b.FocusLost:Connect(function()
+                if callback then callback(b.Text) end
             end)
-        end
-
-        function tab.TextBox(_, text)
-            local l = Instance.new("TextLabel")
-            l.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
-            l.BorderSizePixel = 0
-            l.Size = UDim2.new(1, -16, 0, 24)
-            l.Font = Enum.Font.GothamBold
-            l.Text = text
-            l.TextColor3 = Color3.fromRGB(255, 255, 255)
-            l.TextSize = 14
-            local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = l
-            l.Parent = scroller
+            return b
         end
 
         return tab
@@ -579,6 +467,9 @@ end
 
 local UI, VintageGui, Notify = CreateUI()
 
+-- ============================================================
+-- MOVIMENTO (Fly, Noclip, InfJump, Speed)
+-- ============================================================
 local flyEnabled = true
 local flySpeed = 65
 local infJump = false
@@ -588,9 +479,9 @@ local function hookSpeed()
     if not char then return end
     local hum = char:FindFirstChildOfClass("Humanoid")
     if not hum then return end
-    hum.WalkSpeed = flags.flags.WalkSpeed or 16
+    hum.WalkSpeed = flags.flags.Walkspeed or 16
     hum:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
-        hum.WalkSpeed = flags.flags.WalkSpeed or 16
+        hum.WalkSpeed = flags.flags.Walkspeed or 16
     end)
 end
 LocalPlayer.CharacterAdded:Connect(function() task.wait(0.5); hookSpeed() end)
@@ -649,11 +540,7 @@ local stopFly = nil
 UserInputService.InputBegan:Connect(function(input, gp)
     if gp then return end
     if input.KeyCode == Enum.KeyCode.Q then
-        if stopFly then
-            stopFly(); stopFly = nil
-        else
-            stopFly = startFly()
-        end
+        if stopFly then stopFly(); stopFly = nil else stopFly = startFly() end
     end
     if flyEnabled then
         if input.KeyCode == Enum.KeyCode.W then flyState.f = 1 end
@@ -701,6 +588,9 @@ UserInputService.JumpRequest:Connect(function()
     end
 end)
 
+-- ============================================================
+-- AUTOFARM (Prompt de corte)
+-- ============================================================
 local afRunning = false
 local afThread = nil
 
@@ -713,53 +603,52 @@ end
 local function firePrompt(prompt)
     if not prompt then return false end
     if type(fireproximityprompt) == "function" then
-        local ok = pcall(fireproximityprompt, prompt)
-        return ok
+        return (pcall(fireproximityprompt, prompt))
     end
-    local ok = pcall(function() prompt:FireServer() end)
-    return ok
+    return (pcall(function() prompt:FireServer() end))
 end
 
-local function findTrees()
-    local out = {}
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("Model") then
-            local n = v.Name:lower()
-            if n:find("tree") or n:find("arvore") or n:find("árvore") then
-                table.insert(out, v)
+local function findChopTargets()
+    local targets = {}
+    local seen = {}
+    for _, desc in ipairs(workspace:GetDescendants()) do
+        if desc:IsA("ProximityPrompt") then
+            local act = (desc.ActionText or ""):lower()
+            local obj = (desc.ObjectText or ""):lower()
+            if act:find("chop") or act:find("cortar") or act:find("cut")
+               or obj:find("tree") or obj:find("arvore") or obj:find("árvore") then
+                local base = desc.Parent
+                if base and base:IsA("BasePart") and not seen[base] then
+                    seen[base] = true
+                    table.insert(targets, {part = base, prompt = desc})
+                end
             end
         end
     end
-    return out
+    return targets
 end
 
 local function autoFarmLoop()
     while afRunning do
         local hrp = getRoot()
         if hrp then
-            local best, bestDist = nil, 300
-            for _, t in ipairs(findTrees()) do
-                local trunk = t:FindFirstChild("Trunk") or t:FindFirstChildWhichIsA("BasePart", true)
-                if trunk then
-                    local d = (trunk.Position - hrp.Position).Magnitude
-                    if d < bestDist then bestDist = d; best = {model = t, trunk = trunk} end
+            local best, bestDist = nil, 250
+            for _, t in ipairs(findChopTargets()) do
+                if t.part and t.part.Parent then
+                    local d = (t.part.Position - hrp.Position).Magnitude
+                    if d < bestDist then bestDist = d; best = t end
                 end
             end
             if best then
-                local prompt = best.trunk:FindFirstChildWhichIsA("ProximityPrompt", true)
-                if prompt then
-                    hrp.CFrame = best.trunk.CFrame * CFrame.new(0, 0, 3)
-                    task.wait(0.15)
-                    firePrompt(prompt)
-                    task.wait(0.6)
-                else
-                    task.wait(0.5)
-                end
+                hrp.CFrame = best.part.CFrame * CFrame.new(0, 0, 4)
+                task.wait(0.12)
+                firePrompt(best.prompt)
+                task.wait(0.55)
             else
-                task.wait(1)
+                task.wait(0.8)
             end
         else
-            task.wait(1)
+            task.wait(0.8)
         end
     end
 end
@@ -769,27 +658,257 @@ local function setAutoFarm(on)
         if afRunning then return end
         afRunning = true
         afThread = task.spawn(autoFarmLoop)
-        Notify("Vintage", "AutoFarm ligado", 3)
+        Notify("Vintage", "AutoFarm ON", 2)
     else
         afRunning = false
         if afThread then task.cancel(afThread); afThread = nil end
-        Notify("Vintage", "AutoFarm desligado", 2)
+        Notify("Vintage", "AutoFarm OFF", 2)
     end
 end
 
-local HomeTab = UI:NewTab("Home", "6035145364")
-HomeTab:Section("Credits")
-HomeTab:TextBox("Owner - Vintage")
-HomeTab:TextBox("Version - 2.0")
-HomeTab:Section("Settings")
+-- ============================================================
+-- DUPER / SAVE-LOAD / TOOLS
+-- ============================================================
+local savingOrLoading = false
+local moneyCooldown = false
+local currentSlot = -1
+pcall(function()
+    currentSlot = LocalPlayer:WaitForChild("CurrentSaveSlot").Value
+end)
+
+local function checkSlotNumber(text)
+    local num = tonumber(text)
+    if num and num >= 1 and num <= 6 then return num end
+    return false
+end
+
+local function getMeta(slot)
+    local ok, data = pcall(function()
+        return ReplicatedStorage.LoadSaveRequests.GetMetaData:InvokeServer(LocalPlayer)
+    end)
+    if not ok or not data then return false end
+    for a, b in pairs(data) do
+        if a == slot then
+            for c, d in pairs(b) do
+                if c == "NumSaves" then return d ~= 0 end
+            end
+        end
+    end
+    return false
+end
+
+local function doSaveSlot(slot)
+    if currentSlot == -1 then
+        Notify("Duper", "Carrega um slot primeiro", 2)
+        return
+    end
+    savingOrLoading = true
+    local ok, res = pcall(function()
+        return ReplicatedStorage.LoadSaveRequests.RequestSave:InvokeServer(slot)
+    end)
+    savingOrLoading = false
+    if ok and res == true then
+        Notify("Duper", "Slot " .. slot .. " salvo", 2)
+    else
+        Notify("Duper", "Save falhou/bloqueado", 2)
+    end
+end
+
+local function doLoadSlot(slot)
+    if not getMeta(slot) then
+        Notify("Duper", "Slot " .. slot .. " vazio", 2)
+        return
+    end
+    savingOrLoading = true
+    local ok, res = pcall(function()
+        return ReplicatedStorage.LoadSaveRequests.RequestLoad:InvokeServer(slot)
+    end)
+    savingOrLoading = false
+    if ok and res == true then
+        currentSlot = slot
+        Notify("Duper", "Slot " .. slot .. " carregado", 2)
+    else
+        Notify("Duper", "Load falhou/cooldown", 2)
+    end
+end
+
+local function storeTools()
+    local count = 0
+    for _, tool in ipairs(LocalPlayer.Backpack:GetChildren()) do
+        if tool:IsA("Tool") and tool.Name ~= "BlueprintTool" then
+            tool.Parent = LocalPlayer.Character or LocalPlayer
+            count += 1
+        end
+    end
+    Notify("Duper", "Guardou " .. count .. " machados", 2)
+end
+
+local function restoreTools()
+    local count = 0
+    local char = LocalPlayer.Character
+    if char then
+        for _, tool in ipairs(char:GetChildren()) do
+            if tool:IsA("Tool") and tool.Name ~= "BlueprintTool" then
+                tool.Parent = LocalPlayer.Backpack
+                count += 1
+            end
+        end
+    end
+    Notify("Duper", "Restaurou " .. count .. " machados", 2)
+end
+
+local function countTools()
+    local n = 0
+    for _, t in ipairs(LocalPlayer.Backpack:GetChildren()) do
+        if t:IsA("Tool") and t.Name ~= "BlueprintTool" then n += 1 end
+    end
+    Notify("Duper", "Machados no backpack: " .. n, 2)
+    return n
+end
+
+local function dropTools()
+    local n = 0
+    local char = LocalPlayer.Character
+    local head = char and char:FindFirstChild("Head")
+    if not head then return end
+    for _, t in ipairs(LocalPlayer.Backpack:GetChildren()) do
+        if t:IsA("Tool") and t.Name ~= "BlueprintTool" then
+            pcall(function()
+                ReplicatedStorage.Interaction.ClientInteracted:FireServer(t, "Drop tool", head.CFrame)
+            end)
+            n += 1
+        end
+    end
+    Notify("Duper", "Dropou " .. n .. " machados", 2)
+end
+
+-- monitor de donate (tentativa de dupe de dinheiro)
+local function donateMonitor()
+    if moneyCooldown then
+        Notify("Duper", "Aguarda o cooldown do donate", 2)
+        return
+    end
+    local money = LocalPlayer:FindFirstChild("leaderstats") and LocalPlayer.leaderstats:FindFirstChild("Money")
+    if not money then
+        Notify("Duper", "leaderstats.Money não encontrado", 2)
+        return
+    end
+    local before = money.Value
+    moneyCooldown = true
+    Notify("Duper", "Enviando " .. before .. " pro donate...", 3)
+    local ok = pcall(function()
+        ReplicatedStorage.Transactions.ClientToServer.Donate:InvokeServer(LocalPlayer, before, 1)
+    end)
+    if not ok then
+        Notify("Duper", "Donate falhou", 2)
+        moneyCooldown = false
+        return
+    end
+    task.spawn(function()
+        local start = tick()
+        while tick() - start < 150 do
+            task.wait(2)
+            if money.Value > before then
+                Notify("Duper", "Dinheiro voltou: " .. money.Value, 4)
+                break
+            end
+        end
+        moneyCooldown = false
+    end)
+end
+
+-- loop anti-overwrite
+task.spawn(function()
+    while task.wait(0.5) do
+        local csl = LocalPlayer:FindFirstChild("CurrentlySavingOrLoading")
+        if csl and csl.Value == true and not savingOrLoading then
+            repeat task.wait(0.5) until not csl or csl.Value == false
+            pcall(function()
+                currentSlot = LocalPlayer.CurrentSaveSlot.Value
+            end)
+        end
+    end
+end)
+
+-- ============================================================
+-- AUTO BUY (compra via prompt de compra, se existir)
+-- ============================================================
+local autoBuyRunning = false
+local autoBuyThread = nil
+local buyKeyword = "axe"
+
+local function findBuyPrompts()
+    local list = {}
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("ProximityPrompt") then
+            local act = (d.ActionText or ""):lower()
+            local obj = (d.ObjectText or ""):lower()
+            if act:find("buy") or act:find("comprar") or act:find("purchase")
+               or obj:find(buyKeyword) then
+                table.insert(list, d)
+            end
+        end
+    end
+    return list
+end
+
+local function autoBuyLoop()
+    while autoBuyRunning do
+        local prompts = findBuyPrompts()
+        for _, p in ipairs(prompts) do
+            firePrompt(p)
+            task.wait(0.3)
+        end
+        task.wait(1)
+    end
+end
+
+local function setAutoBuy(on)
+    if on then
+        if autoBuyRunning then return end
+        autoBuyRunning = true
+        autoBuyThread = task.spawn(autoBuyLoop)
+        Notify("Vintage", "AutoBuy ON", 2)
+    else
+        autoBuyRunning = false
+        if autoBuyThread then task.cancel(autoBuyThread); autoBuyThread = nil end
+        Notify("Vintage", "AutoBuy OFF", 2)
+    end
+end
+
+-- ============================================================
+-- PINK WIRES (client-side)
+-- ============================================================
+local wireType = "pink" -- "pink" | "icicle"
+local function applyWire()
+    local ok = pcall(function()
+        local purch = ReplicatedStorage:FindFirstChild("Purchasables", true)
+        if not purch then return end
+        local wire = purch:FindFirstChild("Wire", true)
+        if not wire then return end
+        local targetName = wireType == "pink" and "NeonWirePinky" or "IcicleWireMagenta"
+        local target = purch:FindFirstChild(targetName, true)
+        if target then
+            target.Name = "Wire"
+            wire:Destroy()
+        end
+    end)
+    Notify("Vintage", "Wire set: " .. wireType, 2)
+end
+
+-- ============================================================
+-- TABS / BOTÕES
+-- ============================================================
+local HomeTab = UI:NewTab("Home")
+HomeTab:Section("Info")
 HomeTab:Button("Rejoin Server", function()
     game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
 end)
 
-local PlayerTab = UI:NewTab("Player", "6022668898")
+local PlayerTab = UI:NewTab("Player")
 PlayerTab:Section("Movement")
 PlayerTab:Slider("Walkspeed", 16, 16, 100, false, function(v)
-    flags.flags.WalkSpeed = v
+    flags.flags.Walkspeed = v
     local char = LocalPlayer.Character
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
@@ -809,7 +928,7 @@ end)
 PlayerTab:Slider("Fly Speed", 65, 65, 250, false, function(v)
     flySpeed = v
 end)
-PlayerTab:Toggle("Fly", true, function(v)
+PlayerTab:Toggle("Fly (Q)", true, function(v)
     flyEnabled = v
     if v then
         if not stopFly then stopFly = startFly() end
@@ -818,83 +937,47 @@ PlayerTab:Toggle("Fly", true, function(v)
     end
 end)
 PlayerTab:Section("Character")
-PlayerTab:Toggle("Noclip", false, function(v)
-    setNoclip(v)
-end)
-PlayerTab:Toggle("Inf Jump", false, function(v)
-    infJump = v
-end)
+PlayerTab:Toggle("Noclip", false, setNoclip)
+PlayerTab:Toggle("Inf Jump", false, function(v) infJump = v end)
 
-local WorldTab = UI:NewTab("World", "6034287522")
-WorldTab:Section("Lighting")
-WorldTab:Toggle("Always Day", false, function(v)
-    if v then game.Lighting.ClockTime = 14 end
-end)
-WorldTab:Toggle("Always Night", false, function(v)
-    if v then game.Lighting.ClockTime = 0 end
-end)
-WorldTab:Toggle("Shadows", true, function(v)
-    game.Lighting.GlobalShadows = v
-end)
+local FarmTab = UI:NewTab("Farm")
+FarmTab:Section("Auto")
+FarmTab:Toggle("Auto Farm", false, setAutoFarm)
+FarmTab:Toggle("Auto Buy", false, setAutoBuy)
 
-local TeleportTab = UI:NewTab("Teleport", "6031154875")
-TeleportTab:Section("Locations")
-TeleportTab:Button("Spawn", function()
-    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-256.41, 194.39, 308.79)
-end)
-TeleportTab:Button("Island", function()
-    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-114.17, 47.79, 2.45)
-end)
+local DuperTab = UI:NewTab("Duper")
+DuperTab:Section("Slot")
+local slotBox = DuperTab:Input("Slot (1-6)", function(text) end)
+slotBox.Text = "1"
+DuperTab:Button("Save Slot", function() doSaveSlot(checkSlotNumber(slotBox.Text) or 1) end)
+DuperTab:Button("Load Slot", function() doLoadSlot(checkSlotNumber(slotBox.Text) or 1) end)
+DuperTab:Section("Tools")
+DuperTab:Button("Store Axes", storeTools)
+DuperTab:Button("Restore Axes", restoreTools)
+DuperTab:Button("Count Axes", countTools)
+DuperTab:Button("Drop Axes", dropTools)
+DuperTab:Section("Money")
+DuperTab:Button("Donate Monitor", donateMonitor)
 
-local ItemTab = UI:NewTab("Item", "6034941708")
-ItemTab:Section("Items")
-ItemTab:Button("Copy Compass", function()
-    for _, p in ipairs(Players:GetPlayers()) do
-        local bp = p:FindFirstChild("Backpack")
-        if bp and bp:FindFirstChild("Compass") then
-            bp.Compass:Clone().Parent = LocalPlayer.Backpack
-            return
-        end
-    end
-    Notify("Vintage", "No Ingame Compass", 4)
-end)
-ItemTab:Button("Copy Green Balloon", function()
-    for _, p in ipairs(Players:GetPlayers()) do
-        local bp = p:FindFirstChild("Backpack")
-        if bp and bp:FindFirstChild("GreenBalloon") then
-            bp.GreenBalloon:Clone().Parent = LocalPlayer.Backpack
-            return
-        end
-    end
-    Notify("Vintage", "No Ingame Balloon", 4)
-end)
-ItemTab:Button("Copy Red Apple", function()
-    for _, p in ipairs(Players:GetPlayers()) do
-        local bp = p:FindFirstChild("Backpack")
-        if bp and bp:FindFirstChild("RedApple") then
-            bp.RedApple:Clone().Parent = LocalPlayer.Backpack
-            return
-        end
-    end
-    Notify("Vintage", "No Ingame RedApple", 4)
-end)
-ItemTab:Section("AutoFarm")
-ItemTab:Toggle("Auto Farm", false, function(v)
-    setAutoFarm(v)
-end)
+local WireTab = UI:NewTab("Wires")
+WireTab:Section("Wire Type")
+WireTab:Button("Pink Wire (Neon)", function() wireType = "pink"; applyWire() end)
+WireTab:Button("Icicle Wire (Magenta)", function() wireType = "icicle"; applyWire() end)
 
-local SettingTab = UI:NewTab("Setting", "6031280882")
-SettingTab:Section("Settings")
-SettingTab:KeyBind("Toggle UI", Enum.KeyCode.LeftAlt, function()
+local SettingTab = UI:NewTab("Settings")
+SettingTab:Section("UI")
+SettingTab:Button("Toggle UI (LeftAlt)", function()
     VintageGui.Enabled = not VintageGui.Enabled
 end)
 
-Notify("Vintage", "Welcome back!", 5)
+Notify("Vintage", "Carregado", 3)
 
 LocalPlayer.Idled:Connect(function()
-    game:GetService("VirtualInputManager"):SendKeyEvent(true, Enum.KeyCode.W, false, game)
-    task.wait(0.1)
-    game:GetService("VirtualInputManager"):SendKeyEvent(false, Enum.KeyCode.W, false, game)
+    pcall(function()
+        game:GetService("VirtualInputManager"):SendKeyEvent(true, Enum.KeyCode.W, false, game)
+        task.wait(0.1)
+        game:GetService("VirtualInputManager"):SendKeyEvent(false, Enum.KeyCode.W, false, game)
+    end)
 end)
 
-print("[wasty] Vintage UI carregado pra", LocalPlayer.Name)
+print("[vintage] Hub completo carregado pra", LocalPlayer.Name)
