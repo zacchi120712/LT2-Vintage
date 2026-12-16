@@ -1,6 +1,4 @@
--- payload.lua — Vintage Hub LT2 Completo (Velocity)
--- Inclui: Fly, Noclip, InfJump, AutoFarm, AutoBuy, Save/Load Slot, Tool Dup, Donate Monitor, Pink Wires
-
+-- payload.lua — Vintage Hub LT2 Completo
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -13,7 +11,6 @@ local TweenInfo_ = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirectio
 local flags = {flags = {}}
 local mouse = LocalPlayer:GetMouse()
 
--- limpa instâncias antigas
 for _, container in ipairs({game:GetService("CoreGui"), LocalPlayer:WaitForChild("PlayerGui")}) do
     for _, name in ipairs({"Vintage", "LT2DuperFull"}) do
         local old = container:FindFirstChild(name)
@@ -468,9 +465,8 @@ end
 local UI, VintageGui, Notify = CreateUI()
 
 -- ============================================================
--- MOVIMENTO (Fly, Noclip, InfJump, Speed)
+-- MOVIMENTO BASE
 -- ============================================================
-local flyEnabled = true
 local flySpeed = 65
 local infJump = false
 
@@ -487,75 +483,109 @@ end
 LocalPlayer.CharacterAdded:Connect(function() task.wait(0.5); hookSpeed() end)
 if LocalPlayer.Character then hookSpeed() end
 
-local flyState = {f = 0, b = 0, l = 0, r = 0}
-local flyVel = 0
+-- ============================================================
+-- FLY (Q toggle, Space sobe, Ctrl desce)
+-- ============================================================
+local flyActive = false
+local flyState = {f = 0, b = 0, l = 0, r = 0, up = 0, down = 0}
 local flyConn = nil
+local flyBG, flyBV = nil, nil
+
+local function stopFly()
+    if not flyActive then return end
+    flyActive = false
+    if flyConn then flyConn:Disconnect(); flyConn = nil end
+    if flyBG then flyBG:Destroy(); flyBG = nil end
+    if flyBV then flyBV:Destroy(); flyBV = nil end
+    local char = LocalPlayer.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.PlatformStand = false end
+    end
+    flyState = {f = 0, b = 0, l = 0, r = 0, up = 0, down = 0}
+    Notify("Vintage", "Fly OFF", 1)
+end
 
 local function startFly()
+    if flyActive then return end
     local char = LocalPlayer.Character
     if not char then return end
     local head = char:FindFirstChild("Head")
-    if not head then return end
+    if not head then
+        Notify("Vintage", "Sem Head", 2)
+        return
+    end
+    flyActive = true
 
-    local bg = Instance.new("BodyGyro", head)
-    bg.P = 90000
-    bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
-    bg.CFrame = head.CFrame
+    flyBG = Instance.new("BodyGyro")
+    flyBG.P = 90000
+    flyBG.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+    flyBG.CFrame = head.CFrame
+    flyBG.Parent = head
 
-    local bv = Instance.new("BodyVelocity", head)
-    bv.velocity = Vector3.new(0, 0.1, 0)
-    bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
+    flyBV = Instance.new("BodyVelocity")
+    flyBV.velocity = Vector3.new(0, 0, 0)
+    flyBV.maxForce = Vector3.new(9e9, 9e9, 9e9)
+    flyBV.Parent = head
 
     flyConn = RunService.Heartbeat:Connect(function()
-        local hum = char:FindFirstChildOfClass("Humanoid")
+        local c = LocalPlayer.Character
+        if not c or not c:FindFirstChild("Head") then stopFly(); return end
+        local hum = c:FindFirstChildOfClass("Humanoid")
         if hum then hum.PlatformStand = true end
 
-        if flyState.l + flyState.r ~= 0 or flyState.f + flyState.b ~= 0 then
-            flyVel = flySpeed
-        elseif flyVel ~= 0 then
-            flyVel = 0
+        local cam = workspace.CurrentCamera
+        local dir = Vector3.zero
+
+        if flyState.f == 1 then dir += cam.CFrame.LookVector end
+        if flyState.b == 1 then dir -= cam.CFrame.LookVector end
+        if flyState.l == 1 then dir -= cam.CFrame.RightVector end
+        if flyState.r == 1 then dir += cam.CFrame.RightVector end
+        if flyState.up == 1 then dir += Vector3.new(0, 1, 0) end
+        if flyState.down == 1 then dir -= Vector3.new(0, 1, 0) end
+
+        if dir.Magnitude > 0 then
+            flyBV.velocity = dir.Unit * flySpeed
+        else
+            flyBV.velocity = Vector3.new(0, 0, 0)
         end
 
-        local cam = workspace.CurrentCamera
-        if flyVel > 0 then
-            bv.velocity = (cam.CFrame.LookVector * (flyState.f + flyState.b)
-                + (cam.CFrame * CFrame.new(flyState.l + flyState.r, (flyState.f + flyState.b) * 0.2, 0).p - cam.CFrame.p)) * flyVel
-        else
-            bv.velocity = Vector3.new(0, 0, 0)
-        end
-        bg.CFrame = cam.CFrame * CFrame.Angles(-math.rad((flyState.f + flyState.b) * flyVel / flySpeed), 0, 0)
+        flyBG.CFrame = cam.CFrame
     end)
 
-    return function()
-        if flyConn then flyConn:Disconnect(); flyConn = nil end
-        bg:Destroy()
-        bv:Destroy()
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then hum.PlatformStand = false end
-        flyVel = 0
-    end
+    Notify("Vintage", "Fly ON (Q pra parar)", 1)
 end
 
-local stopFly = nil
+local function toggleFly()
+    if flyActive then stopFly() else startFly() end
+end
+
 UserInputService.InputBegan:Connect(function(input, gp)
     if gp then return end
     if input.KeyCode == Enum.KeyCode.Q then
-        if stopFly then stopFly(); stopFly = nil else stopFly = startFly() end
-    end
-    if flyEnabled then
+        toggleFly()
+    elseif flyActive then
         if input.KeyCode == Enum.KeyCode.W then flyState.f = 1 end
-        if input.KeyCode == Enum.KeyCode.S then flyState.b = -1 end
-        if input.KeyCode == Enum.KeyCode.A then flyState.l = -1 end
+        if input.KeyCode == Enum.KeyCode.S then flyState.b = 1 end
+        if input.KeyCode == Enum.KeyCode.A then flyState.l = 1 end
         if input.KeyCode == Enum.KeyCode.D then flyState.r = 1 end
+        if input.KeyCode == Enum.KeyCode.Space then flyState.up = 1 end
+        if input.KeyCode == Enum.KeyCode.LeftControl then flyState.down = 1 end
     end
 end)
+
 UserInputService.InputEnded:Connect(function(input)
     if input.KeyCode == Enum.KeyCode.W then flyState.f = 0 end
     if input.KeyCode == Enum.KeyCode.S then flyState.b = 0 end
     if input.KeyCode == Enum.KeyCode.A then flyState.l = 0 end
     if input.KeyCode == Enum.KeyCode.D then flyState.r = 0 end
+    if input.KeyCode == Enum.KeyCode.Space then flyState.up = 0 end
+    if input.KeyCode == Enum.KeyCode.LeftControl then flyState.down = 0 end
 end)
 
+-- ============================================================
+-- NOCLIP / INF JUMP
+-- ============================================================
 local noclipConn = nil
 local function setNoclip(on)
     if on then
@@ -589,7 +619,7 @@ UserInputService.JumpRequest:Connect(function()
 end)
 
 -- ============================================================
--- AUTOFARM (Prompt de corte)
+-- AUTOFARM
 -- ============================================================
 local afRunning = false
 local afThread = nil
@@ -710,7 +740,7 @@ local function doSaveSlot(slot)
     if ok and res == true then
         Notify("Duper", "Slot " .. slot .. " salvo", 2)
     else
-        Notify("Duper", "Save falhou/bloqueado", 2)
+        Notify("Duper", "Save falhou", 2)
     end
 end
 
@@ -782,7 +812,6 @@ local function dropTools()
     Notify("Duper", "Dropou " .. n .. " machados", 2)
 end
 
--- monitor de donate (tentativa de dupe de dinheiro)
 local function donateMonitor()
     if moneyCooldown then
         Notify("Duper", "Aguarda o cooldown do donate", 2)
@@ -817,7 +846,6 @@ local function donateMonitor()
     end)
 end
 
--- loop anti-overwrite
 task.spawn(function()
     while task.wait(0.5) do
         local csl = LocalPlayer:FindFirstChild("CurrentlySavingOrLoading")
@@ -831,7 +859,7 @@ task.spawn(function()
 end)
 
 -- ============================================================
--- AUTO BUY (compra via prompt de compra, se existir)
+-- AUTO BUY
 -- ============================================================
 local autoBuyRunning = false
 local autoBuyThread = nil
@@ -877,9 +905,9 @@ local function setAutoBuy(on)
 end
 
 -- ============================================================
--- PINK WIRES (client-side)
+-- PINK WIRES
 -- ============================================================
-local wireType = "pink" -- "pink" | "icicle"
+local wireType = "pink"
 local function applyWire()
     local ok = pcall(function()
         local purch = ReplicatedStorage:FindFirstChild("Purchasables", true)
@@ -897,7 +925,7 @@ local function applyWire()
 end
 
 -- ============================================================
--- TABS / BOTÕES
+-- TABS
 -- ============================================================
 local HomeTab = UI:NewTab("Home")
 HomeTab:Section("Info")
@@ -928,13 +956,9 @@ end)
 PlayerTab:Slider("Fly Speed", 65, 65, 250, false, function(v)
     flySpeed = v
 end)
-PlayerTab:Toggle("Fly (Q)", true, function(v)
-    flyEnabled = v
-    if v then
-        if not stopFly then stopFly = startFly() end
-    else
-        if stopFly then stopFly(); stopFly = nil end
-    end
+PlayerTab:Toggle("Fly (Q)", false, function(v)
+    if v and not flyActive then startFly()
+    elseif not v and flyActive then stopFly() end
 end)
 PlayerTab:Section("Character")
 PlayerTab:Toggle("Noclip", false, setNoclip)
